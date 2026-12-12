@@ -7,7 +7,6 @@ import { createPortal } from "react-dom";
 import { WRAPPED_ZOOM_KEY, ZoomLogos } from "@app/d/home/wrapped-banner";
 import useSWR from "swr";
 
-// Tailwind가 클래스를 빌드에 포함하도록 전체 문자열로 적어둠
 const THEMES = {
   blue: { bg: 'from-white to-blue-100', num: 'text-blue-500', pill: 'bg-blue-500/10 text-blue-500' },
   sky: { bg: 'from-white to-sky-100', num: 'text-sky-500', pill: 'bg-sky-500/10 text-sky-500' },
@@ -18,7 +17,6 @@ const THEMES = {
   gray: { bg: 'from-white to-gray-100', num: 'text-zinc-800', pill: 'bg-zinc-800/10 text-zinc-800' }
 };
 
-// 문자열 안의 모든 숫자를 from(기본 0)에서 실제 값까지 움직이며 표시
 function CountUpText({ text, from = 0, delay = 0, numberClass = '' }: { text: string, from?: number, delay?: number, numberClass?: string }) {
   const reduce = useReducedMotion();
   const [progress, setProgress] = useState(reduce ? 1 : 0);
@@ -40,27 +38,27 @@ function CountUpText({ text, from = 0, delay = 0, numberClass = '' }: { text: st
 }
 
 interface Row {
-  lead?: string; // 순위 번호나 항목 이름
+  lead?: string;
   name: string;
   value: string;
-  isMe?: boolean; // TOP 10에 내가 들었을 때 강조
+  isMe?: boolean;
 }
 
 interface Card {
   label: string;
   big: string;
   sub?: string;
-  badge?: number; // "상위 N%"
+  badge?: number;
   rows?: Row[];
-  tiles?: Row[]; // 한 줄에 하나씩 큰 칸 (요약 카드)
-  compact?: boolean; // TOP 10처럼 행이 많은 카드
-  me?: { rank: number; count: number }; // 내 순위
+  tiles?: Row[];
+  compact?: boolean;
+  me?: { rank: number; count: number };
   theme: keyof typeof THEMES;
 }
 
 function buildCards(d: any): Card[] {
   const a = d.activity;
-  const isStudent = d.me.type !== 1; // 졸업생(10)도 학생 문구
+  const isStudent = d.me.type !== 1;
   const cards: Card[] = [
     { label: `${d.year}년 연말정산`, big: `${d.me.name}님의 한 해`, sub: '올해 전자 활승에 남긴 기록을 돌아봐요', theme: 'blue' },
     {
@@ -117,7 +115,6 @@ function buildCards(d: any): Card[] {
       theme
     });
   }
-  // 마지막 장: 앞에서 본 내 기록 중 앞의 4개를 큰 칸으로
   const summary: Row[] = ([
     { name: isStudent ? '승인된 활승' : '승인한 활승', value: `${a.count}건` },
     a.perio > 0 && { name: '활동 시간', value: `${a.perio}교시` },
@@ -141,12 +138,11 @@ const fadeUp = (delay: number) => ({
   transition: { duration: 0.5, delay, ease: 'easeOut' }
 });
 
-const EASE = [0.32, 0.72, 0, 1] as const; // 빠르게 출발해 부드럽게 멈춤
-const OPENING_MS = 1500; // 데이터가 빨리 와도 오프닝을 이만큼은 보여줌
-const ZOOM_S = 0.55; // 홈 배너에서 넘어왔을 때 화면 전체 → 카드로 줄어드는 시간
-const ZOOM_HOLD = 0.6; // 줄어들기 전에 꽉 찬 화면(로고)을 보여주는 시간
+const EASE = [0.32, 0.72, 0, 1] as const;
+const OPENING_MS = 1500;
+const ZOOM_S = 0.55;
+const ZOOM_HOLD = 0.6;
 
-// 카드 넘김: dir 1이면 오른쪽에서 들어오고 왼쪽으로 빠짐, -1이면 반대
 const slide = {
   enter: (dir: number) => ({ x: dir > 0 ? '100%' : '-100%' }),
   center: { x: 0 },
@@ -158,14 +154,12 @@ export default function Wrapped() {
   const reduce = useReducedMotion();
   const [[index, dir], setPage] = useState([0, 1]);
   const [openingDone, setOpeningDone] = useState(false);
-  // 홈 배너에서 화면 전체로 커진 채 넘어왔으면, 그 화면을 카드 자리로 줄이며 이어받음
   const [zooming, setZooming] = useState(() => typeof window !== 'undefined' && sessionStorage.getItem(WRAPPED_ZOOM_KEY) === '1');
   const [zoomTo, setZoomTo] = useState<DOMRect | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const delay = zooming && !reduce ? ZOOM_HOLD + ZOOM_S : 0; // 줄어드는 동안엔 오프닝 글자를 기다리게 함
+  const delay = zooming && !reduce ? ZOOM_HOLD + ZOOM_S : 0;
   const cards = data?.success ? buildCards(data) : [];
   const last = cards.length - 1;
-  // 연속 탭에도 밀리지 않게 현재 위치에서 계산
   const go = (to: (cur: number) => number) => setPage(([cur]) => { const i = Math.min(Math.max(to(cur), 0), last); return [i, i >= cur ? 1 : -1]; });
 
   useLayoutEffect(() => {
@@ -191,7 +185,6 @@ export default function Wrapped() {
   if (error || data?.success === false) {
     return <div className="text-lightgray-200 text-center my-20">연말정산을 불러오지 못했어요</div>;
   }
-  // 로그인 리다이렉트 중에는 fetcher가 문자열을 돌려주므로 카드가 비어 있을 수 있음
   const ready = openingDone && cards.length > 0;
   const card = cards[index];
   const theme = card && THEMES[card.theme];
@@ -233,7 +226,6 @@ export default function Wrapped() {
           )}
         </AnimatePresence>
         <AnimatePresence initial={false} custom={dir}>
-        {/* key로 카드마다 새로 마운트해서 숫자·페이드 애니메이션을 다시 시작 */}
         {ready && <motion.div
           key={index}
           custom={dir}
@@ -263,7 +255,6 @@ export default function Wrapped() {
           {card.rows && card.rows.length > 0 && (
             <div className={`${card.compact ? 'mt-4' : 'mt-6'} rounded-2xl bg-white/70 px-4 py-1`}>
               {card.rows.map((row, i) => {
-                // 순위 목록은 1위(동점 포함), 그 밖의 목록은 첫 행을 강조
                 const strong = row.isMe || (card.theme !== 'gray' && !!row.lead && (card.compact ? row.lead === '1' : i === 0));
                 return (
                   <motion.div key={i} {...fadeUp(card.compact ? 0.2 + i * 0.05 : 0.3 + i * 0.1)} className={`flex items-center justify-between border-b border-lightgray-100 last:border-0 space-x-3 ${card.compact ? 'py-1.5 text-sm' : 'py-3'} ${row.isMe ? `-mx-2 px-2 rounded-lg border-transparent font-bold ${theme.pill}` : ''}`}>
@@ -289,7 +280,6 @@ export default function Wrapped() {
           </motion.div>}
         </motion.div>}
         </AnimatePresence>
-        {/* 탭 영역: 왼쪽 1/3 이전, 나머지 다음 */}
         {ready && <>
           <button aria-label="이전 카드" onClick={() => go((c) => c - 1)} className="absolute inset-y-0 left-0 w-1/3"></button>
           <button aria-label="다음 카드" onClick={() => go((c) => c + 1)} className="absolute inset-y-0 right-0 w-2/3"></button>

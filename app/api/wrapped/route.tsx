@@ -4,7 +4,6 @@ import getServerSessionCM from "@libs/server/session";
 import { NextResponse } from "next/server";
 import { countPerio, rankEntries, topN, topPercent } from "@libs/server/wrapped";
 
-// 연말정산: 로그인한 사용자 본인의 한 해 통계 + 학교 전체 통계 + 신청·승인 TOP 10(이름 공개)
 async function GetHandler(request:Request) {
   const session = await getServerSessionCM();
   const yearParam = new URL(request.url).searchParams.get('year');
@@ -24,9 +23,8 @@ async function GetHandler(request:Request) {
   const start = new Date(`${year}-01-01T00:00:00+09:00`);
   const end = new Date(`${Number(year) + 1}-01-01T00:00:00+09:00`);
   const createdInYear = { gte: start, lt: end };
-  const isStudent = me.type !== 1; // 0: 학생, 10: 졸업생도 학생 기준으로 집계
+  const isStudent = me.type !== 1;
 
-  // 승인 대기(0)는 제외하고 승인(1)·교사 기록(2)만 집계
   const activities = await client.activity.findMany({
     where: {
       date: { startsWith: year },
@@ -47,7 +45,6 @@ async function GetHandler(request:Request) {
   const placeNames = activities.map((a) => a.place.place);
   const totalPerio = activities.reduce((sum, a) => sum + countPerio(a.perio), 0);
 
-  // 같은 활동에 묶인 사람들 (학생: 나를 뺀 친구, 선생님: 참여 학생)
   const people = activities.flatMap((a) =>
     [a.writer, ...a.relation.map((r) => r.user)].filter((u) => u.id !== me.id).map((u) => u.name)
   );
@@ -59,7 +56,6 @@ async function GetHandler(request:Request) {
 
   const topPlace = topN(placeNames)[0] ?? null;
 
-  // 학교 전체: 합계와 장소·날짜만, 개인 이름은 넣지 않음
   const schoolActivities = me.affiliationSchoolId ? await client.activity.findMany({
     where: {
       date: { startsWith: year },
@@ -69,7 +65,6 @@ async function GetHandler(request:Request) {
     select: { date: true, writerId: true, relation: { select: { userId: true } }, place: { select: { place: true } } }
   }) : [];
 
-  // 상위 % (학생만): 같은 학교 학생 전체와 비교, 응답에는 내 퍼센트만 담음
   let rank = { activity: null as number | null, place: null as number | null, friends: null as number | null };
   let myFriends = 0;
   if (isStudent && me.affiliationSchoolId) {
@@ -91,7 +86,6 @@ async function GetHandler(request:Request) {
         friends.set(id, set);
       }
     }
-    // 내 값도 같은 집계에서 꺼내야 비교 기준이 같음
     const ids = Array.from(studentIds);
     myFriends = friends.get(me.id)?.size ?? 0;
     rank = {
@@ -100,7 +94,6 @@ async function GetHandler(request:Request) {
       friends: topPercent(myFriends, ids.map((id) => friends.get(id)?.size ?? 0))
     };
   }
-  // 활승 신청 순위(학생, 승인 대기·승인) / 승인 순위(선생님, 승인됨)
   const [applyGroups, approveGroups] = me.affiliationSchoolId ? await Promise.all([
     client.activity.groupBy({
       by: ['writerId'],
