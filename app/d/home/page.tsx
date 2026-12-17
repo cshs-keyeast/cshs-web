@@ -4,6 +4,7 @@ import Link from "next/link";
 import Todo from "./todo-this-week";
 import MainText from "./text";
 import SideBar from "./sidebar";
+import WrappedBanner from "./wrapped-banner";
 import type { Metadata } from 'next'
 import MobileBottomMenu from "@components/menu/mobile";
 import NotificationMenu from "@components/menu/notification";
@@ -48,6 +49,7 @@ export default function Home() {
         <MobileBottomMenu/>
         <div className="md:mt-8 mt-16 flex justify-between space-x-5">
           <div className="w-full">
+            <WrappedBanner/>
             <div className="md:block hidden">
               <MainText/>
             </div>
