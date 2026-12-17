@@ -2,7 +2,7 @@ import withHandler from "@libs/server/withHandler";
 import client from "@libs/server/client";
 import getServerSessionCM from "@libs/server/session";
 import { NextResponse } from "next/server";
-import { countPerio, rankEntries, topN, topPercent } from "@libs/server/wrapped";
+import { countPerio, labelNames, rankEntries, topN, topPercent } from "@libs/server/wrapped";
 
 async function GetHandler(request:Request) {
   const session = await getServerSessionCM();
@@ -36,8 +36,8 @@ async function GetHandler(request:Request) {
     select: {
       date: true,
       perio: true,
-      writer: { select: { id: true, name: true } },
-      relation: { select: { user: { select: { id: true, name: true } } } },
+      writer: { select: { id: true, name: true, grade: true, class: true, number: true } },
+      relation: { select: { user: { select: { id: true, name: true, grade: true, class: true, number: true } } } },
       place: { select: { place: true } }
     }
   });
@@ -46,8 +46,11 @@ async function GetHandler(request:Request) {
   const totalPerio = activities.reduce((sum, a) => sum + countPerio(a.perio), 0);
 
   const people = activities.flatMap((a) =>
-    [a.writer, ...a.relation.map((r) => r.user)].filter((u) => u.id !== me.id).map((u) => u.name)
+    [a.writer, ...a.relation.map((r) => r.user)].filter((u) => u.id !== me.id)
   );
+
+  const topPeople = topN(people.map((u) => u.id), 3).map((p) => ({ user: people.find((u) => u.id === p.key)!, count: p.count }));
+  const peopleNames = labelNames(topPeople.map((p) => p.user));
 
   const [petitionCount, supportCount] = await Promise.all([
     client.petition.count({ where: { writerId: me.id, createdAt: createdInYear } }),
@@ -109,14 +112,16 @@ async function GetHandler(request:Request) {
   const applyRanked = rankEntries(applyGroups.map((g) => ({ key: g.writerId, count: g._count._all })));
   const approveRanked = rankEntries(approveGroups.map((g) => ({ key: g.teacherId, count: g._count._all })));
   const top10 = (ranked: typeof applyRanked) => ranked.filter((e) => e.rank <= 10).slice(0, 10);
-  const names = new Map((await client.user.findMany({
+  const boardUsers = await client.user.findMany({
     where: { id: { in: [...top10(applyRanked), ...top10(approveRanked)].map((e) => e.key) } },
-    select: { id: true, name: true }
-  })).map((u) => [u.id, u.name]));
+    select: { id: true, name: true, grade: true, class: true, number: true }
+  });
   const board = (ranked: typeof applyRanked) => {
     const mine = ranked.find((e) => e.key === me.id);
+    const top = top10(ranked);
+    const names = labelNames(boardUsers.filter((u) => top.some((e) => e.key === u.id)));
     return {
-      top: top10(ranked).map((e) => ({ rank: e.rank, name: names.get(e.key) ?? '', count: e.count, isMe: e.key === me.id })),
+      top: top.map((e) => ({ rank: e.rank, name: names.get(e.key) ?? '', count: e.count, isMe: e.key === me.id })),
       me: mine ? { rank: mine.rank, count: mine.count } : null
     };
   };
@@ -137,7 +142,7 @@ async function GetHandler(request:Request) {
       perio: totalPerio,
       topPlace,
       topPlaces: topN(placeNames, 3),
-      topPeople: topN(people, 3),
+      topPeople: topPeople.map((p) => ({ key: peopleNames.get(p.user.id)!, name: p.user.name, count: p.count })),
       friendCount: myFriends
     },
     rank,

@@ -78,7 +78,7 @@ function buildCards(d: any): Card[] {
   });
   if (a.topPeople.length > 0) cards.push({
     label: isStudent ? '가장 많이 함께한 친구' : '가장 자주 만난 학생',
-    big: a.topPeople[0].key,
+    big: a.topPeople[0].name,
     sub: a.friendCount > 0 ? `서로 다른 친구 ${a.friendCount}명과 활동했어요` : undefined,
     badge: d.rank?.friends ?? undefined,
     rows: a.topPeople.map((p: any, i: number) => ({ lead: `${i + 1}`, name: p.key, value: `${p.count}번` })),
@@ -119,7 +119,7 @@ function buildCards(d: any): Card[] {
     { name: isStudent ? '승인된 활승' : '승인한 활승', value: `${a.count}건` },
     a.perio > 0 && { name: '활동 시간', value: `${a.perio}교시` },
     a.topPlace && { name: '가장 많이 간 곳', value: `${a.topPlace.key}` },
-    a.topPeople.length > 0 && { name: isStudent ? '가장 많이 함께한 친구' : '가장 자주 만난 학생', value: a.topPeople[0].key },
+    a.topPeople.length > 0 && { name: isStudent ? '가장 많이 함께한 친구' : '가장 자주 만난 학생', value: a.topPeople[0].name },
     a.friendCount > 0 && { name: '함께한 친구', value: `${a.friendCount}명` },
     (d.petition.written > 0 || d.petition.supported > 0) && { name: '청원', value: `작성 ${d.petition.written} · 동의 ${d.petition.supported}` }
   ].filter(Boolean) as Row[]).slice(0, 4);

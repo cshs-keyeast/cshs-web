@@ -27,3 +27,11 @@ export function topPercent(mine: number, all: number[], minPopulation = 10): num
 export function countPerio(perio: string): number {
   return perio.split(',').filter((p) => p.trim() !== '').length;
 }
+
+// 목록 안에서 이름이 겹치는 학생에게만 학번을 붙인다 (학번이 없는 선생님은 이름 그대로)
+export function labelNames(users: { id: number; name: string; grade: number | null; class: number | null; number: number | null }[]): Map<number, string> {
+  return new Map(users.map((u) => {
+    const duplicated = users.some((o) => o.id !== u.id && o.name === u.name);
+    return [u.id, duplicated && u.grade && u.class && u.number ? `${u.name} (${u.grade}${u.class}${String(u.number).padStart(2, '0')})` : u.name];
+  }));
+}
